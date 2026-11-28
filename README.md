@@ -1,6 +1,6 @@
 # AI Inbx skills
 
-Agent skills for [AI Inbx](https://aiinbx.com), the email API for software that holds conversations. They take a coding agent from "add email to this app" to the app sending an email, receiving the reply and answering it in the same thread.
+Agent skills for [AI Inbx](https://aiinbx.com), the email API for software that holds conversations. They take a coding agent from "add email to this app" to the app sending an email, receiving the reply and answering it in the same thread. The agent builds in a sandbox workspace, which needs no account, and hands you a link to own it and go live.
 
 ## Install
 
@@ -18,7 +18,7 @@ Set up AI Inbx in this project. Read https://aiinbx.com/SKILL.md and follow it.
 
 | Skill                                                  | Job                                                                                           |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| [`aiinbx-setup`](skills/aiinbx-setup/SKILL.md)         | First-time setup: CLI, sign-in, key, and one verified round trip in your app                  |
+| [`aiinbx-setup`](skills/aiinbx-setup/SKILL.md)         | First-time setup: CLI, a sandbox or sign-in, key, one verified round trip, and a claim link   |
 | [`aiinbx-integrate`](skills/aiinbx-integrate/SKILL.md) | The app's server code: sending, a verified webhook, threads, replies, drafts, delivery events |
 | [`aiinbx-concepts`](skills/aiinbx-concepts/SKILL.md)   | The objects: domains, mailboxes, emails, threads, events, spaces                              |
 | [`aiinbx-cli`](skills/aiinbx-cli/SKILL.md)             | The `aiinbx` command line: send, `listen`, `wait`, `doctor`, every API resource               |

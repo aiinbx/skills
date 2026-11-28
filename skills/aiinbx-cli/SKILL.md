@@ -1,16 +1,16 @@
 ---
 name: aiinbx-cli
-description: "Operate AI Inbx from the terminal with the `aiinbx` CLI — send email (files, stdin, React Email templates), read threads and emails, manage domains, spaces, assigned addresses, mailboxes, webhooks, suppressions and every other API resource; forward webhook events to localhost with `aiinbx listen`; block until an email arrives with `aiinbx wait` (OTP / verification flows, e2e tests); check DNS and setup with `aiinbx doctor`. Load this skill before running any `aiinbx` command: it holds the non-interactive contract, JSON output and exit codes."
+description: "Operate AI Inbx from the terminal with the `aiinbx` CLI: send email (files, stdin, React Email templates), read threads and emails, manage domains, spaces, assigned addresses, mailboxes, webhooks, suppressions and every other API resource; create a sandbox workspace with no account or a new one for a project on a signed-in account, simulate mail in it and hand it over with a claim link; forward webhook events to localhost with `aiinbx listen`; block until an email arrives with `aiinbx wait` (OTP / verification flows, e2e tests); check DNS and setup with `aiinbx doctor`. Load this skill before running any `aiinbx` command: it holds the non-interactive contract, JSON output and exit codes."
 license: MIT
 metadata:
   author: aiinbx
   # Versioned apart from the CLI: bump on content changes, not releases.
-  version: "1.3.0"
+  version: "1.4.0"
   homepage: https://docs.aiinbx.com/cli
   source: https://github.com/aiinbx/skills
 inputs:
   - name: AI_INBX_API_KEY
-    description: An AI Inbx API key (console → API keys). Optional when a profile is signed in.
+    description: An AI Inbx API key (console → API keys, or `aiinbx sandboxes create`). Optional when a profile is signed in.
     required: false
   - name: AI_INBX_PROFILE
     description: The signed-in profile to act as.
@@ -61,6 +61,25 @@ Without a terminal on stdout the CLI prints JSON and never prompts. No `--json` 
 Order: `--api-key` > `AI_INBX_API_KEY` > the profile (`-p <name>` / `AI_INBX_PROFILE`).
 
 **With a key (CI, scripts):** have `AI_INBX_API_KEY` in the environment. Never write a literal key into a command, a file or your output. Reference `"$AI_INBX_API_KEY"`.
+
+**Without an account:** `aiinbx sandboxes create` takes no credential. It makes a sandbox workspace (mail stays inside AI Inbx, no plan needed) and signs the current profile in with its `full` key. `--env-file <path>` also appends `AI_INBX_API_KEY=<key>` to that file for the app. The key is printed once, in `api_key.key`; send the output to `/dev/null` to keep it out of yours:
+
+```bash
+aiinbx sandboxes create --name "<project>" > /dev/null                            # this profile is the sandbox now
+aiinbx sandboxes create --name "<project>" --env-file .env.local > /dev/null      # and the app's env file has the key
+```
+
+It refuses to replace a credential: a profile that is signed in already (use `-p <name>` for a profile of its own), or an env file that sets `AI_INBX_API_KEY` already. A key in `--api-key` or `AI_INBX_API_KEY` still wins over the profile afterwards.
+
+`--env-file` puts a full key in that file: first make sure git ignores it (add it to `.gitignore`) and does not track it (`git ls-files --error-unmatch <file>` must fail). A tracked file gets no key: ask the user where it goes.
+
+**A new project on an account:** a signed-in profile creates a workspace of its own for the project with `aiinbx workspaces create`. It starts as a sandbox, the person owns it, and the login acts in it at once with `--workspace <id>` (the `id` it returns) or `aiinbx workspace use <slug>`. It returns a `full` key for the app, once; `--env-file` writes it there:
+
+```bash
+aiinbx workspaces create --name "<project>" --env-file .env.local > /dev/null
+```
+
+A person owns at most 20 sandboxes (`403 sandbox_unavailable`). A key of a sandbox nobody has claimed acts for nobody and cannot create one (`403 forbidden`).
 
 **Signing a person in, from an agent:** the device flow in two steps. Neither step blocks on a browser:
 
@@ -133,6 +152,22 @@ Every send carries an idempotency key: `--idempotency-key`, or a generated one, 
 
 `--react` renders the HTML and a plain-text part (unless `--text` or `--text-file` is given). `--attach` takes at most 20 files, 3 MB in total, checked before anything is sent.
 
+### Sandbox
+
+```bash
+aiinbx workspaces retrieve | jq .sandbox            # true until the workspace goes live
+aiinbx send --from hello@<slug>.aiinbx.app --to reply@simulator.aiinbx.com --subject Hi --text Hello
+aiinbx sandbox-emails receive --from "Dana <dana@example.net>" --to support@<slug>.aiinbx.app \
+  --subject "Order 1042" --text "Where is it?"      # mail from outside, written in
+aiinbx sandbox-emails reply eml_123 --text "Thanks"  # a recipient answers a sent email
+aiinbx claim-links create | jq -er .url            # for the person who will own it
+aiinbx workspaces go-live --yes                     # claimed + admin + plan; waits until live; --no-keep starts empty
+```
+
+In a sandbox nothing is delivered. `reply@simulator.aiinbx.com` is reported delivered and answers in the thread, once: it does not answer an answer to its own reply, so continue a conversation with `sandbox-emails reply`. `bounce@` bounces and `complaint@` complains. An address of the workspace is reported delivered and also receives the mail as inbound; every other address is reported delivered. Emails and events carry `sandbox: true`, and `whoami` shows `sandbox` per workspace. `sandbox-emails` commands answer `403 sandbox_only` in a live workspace; mailboxes answer `403 sandbox_unavailable` in a sandbox. Emails sent and received and webhook tests count: 2,000 a day (UTC), 500 while nobody has claimed the sandbox, then `429 sandbox_limit_reached`. What it holds has ceilings, such as 10 custom domains, 20 API keys and 5 webhook endpoints: past one, `403 sandbox_unavailable` with `detail` naming it. A claim link works once, for 7 days, and only while nobody owns the workspace (`409 already_claimed`).
+
+Until a person claims the sandbox, its keys can do everything but invite people and go live: both answer `403 forbidden` until then. At the claim they become the claimer's keys and keep doing everything they did, with an owner's rights, inviting people and going live included. Going live clears the sandbox's mail and needs a plan (`402 plan_required`); choosing the plan is the person's step in the console, and going live is theirs to decide: they press **Go live** there, or tell you to run `aiinbx workspaces go-live --yes`. Refusals carry `error.hint` with the command that helps next.
+
 ### Wait for an email (OTP, verification links, e2e)
 
 ```bash
@@ -176,5 +211,6 @@ aiinbx doctor yourdomain.com --json   # each DNS record + live zone findings, wi
 | Deleting without `--yes`                                 | Destructive commands need `--yes` without a terminal            |
 | Expecting `domains list` to carry DNS records            | `aiinbx domains retrieve <id>` or `aiinbx doctor <domain>`      |
 | Verifying a `listen` delivery with the endpoint's secret | Use `aiinbx listen --print-secret` locally                      |
+| Testing a sandbox send by mailing a real address         | Send to `reply@simulator.aiinbx.com`; nothing else answers      |
 
 For multi-step recipes (domain setup, webhook development, e2e sign-up tests, CI), read [references/workflows.md](references/workflows.md).

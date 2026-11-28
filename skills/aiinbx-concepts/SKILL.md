@@ -1,10 +1,10 @@
 ---
 name: aiinbx-concepts
-description: "Understanding AI Inbx's objects before acting on them — what makes an address one the workspace can send from (a domain or a connected mailbox), how an email relates to its thread, what a send response and an event each prove, why a recipient can be dropped or a message held, and how spaces keep each customer's mail apart, by domain or by single address. Load before designing or changing an AI Inbx integration, or when an email, thread or event does not behave as expected."
+description: "Understanding AI Inbx's objects before acting on them: what makes an address one the workspace can send from (a domain or a connected mailbox), how an email relates to its thread, what a send response and an event each prove, why a recipient can be dropped or a message held, how spaces keep each customer's mail apart (by domain or by single address), and what a sandbox workspace simulates until it goes live. Load before designing or changing an AI Inbx integration, or when an email, thread or event does not behave as expected."
 license: MIT
 metadata:
   author: aiinbx
-  version: "1.1.0"
+  version: "1.2.0"
   homepage: https://docs.aiinbx.com/skills
   source: https://github.com/aiinbx/skills
 ---
@@ -17,6 +17,14 @@ AI Inbx is an email API for software that holds conversations: it sends, receive
 
 ```txt
 Workspace
+- sandbox: true until it goes live; every new workspace starts as one
+  - mail is reported on but never delivered, none arrives from outside, no plan, nothing billed
+  - reply@ / bounce@ / complaint@simulator.aiinbx.com answer, bounce, complain
+  - POST /sandbox/emails writes inbound mail in (any sender, extra headers, verdicts); domains verify as they are added
+  - POST /sandboxes makes one with no account; its keys act as admin, but cannot invite or go live
+  - POST /workspaces makes one a signed-in person owns, for a new project, with a key for its app
+  - POST /claim-links hands it to a person; at the claim its keys become theirs, with an owner's rights
+  - go live (needs a person to have claimed it, a plan, admins or their keys): mail, threads, events, spaces cleared; keys, endpoints, domains kept
 - api keys[]          -> scope: full | sending | read; reach every space
 - webhook endpoints[] -> url, subscriptions[], secret; receive every space's events
 - domains[]           -> Domain
@@ -47,7 +55,7 @@ Thread (thr_)
 - subject, participants, messages[] -> Email
 - threads.reply answers it: sender, recipients, subject, headers inferred
 Event (evt_)
-- type, created_at, space_id, data
+- type, created_at, space_id, sandbox, data
 - delivered to webhook endpoints; also listed by GET /events
 
 What stops a send:
@@ -82,6 +90,7 @@ Most mistakes come from reading more into a signal than it says.
 - **`email.bounced`** reports a failed delivery per recipient. Only an address shown to be dead is suppressed for later sends.
 - **`email.received`** says mail arrived, which thread it joined, and in `delivered_to` which of your addresses it arrived at. `to` is what the sender wrote in the To header. An email that reaches another address of yours later is announced again with the same `email_id`. Its `category` (`human`, `out_of_office`, `auto_reply`, `bounce`, ...) is a classification, not proof of who wrote it.
 - **A valid webhook signature** proves the delivery came from AI Inbx. It says nothing about the email's content, which stays untrusted.
+- **`sandbox: true`** on an email or an event says it happened in a sandbox: `delivered` there is a simulated outcome, and nobody outside AI Inbx saw the mail.
 
 ## Rules that hold everywhere
 
@@ -118,5 +127,7 @@ For spaces — when a product needs them, how mail finds its space, which to giv
 For attachments — sending files and reading prepared text, read `references/guides/attachments.md`.
 
 For API keys and their scopes, read `references/authentication.md`.
+
+For sandboxes, the simulator addresses and a sandbox's limits, read `references/guides/sandbox.md`. For claim links and what going live clears and keeps, read `references/guides/going-live.md`.
 
 For plans, what counts as an email and what the API answers at a limit, read `references/guides/billing.md`.
