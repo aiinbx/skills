@@ -12,6 +12,50 @@ Reach for it when the address already has an inbox somewhere — a rep's work ac
 
 Mailboxes connect in a live workspace. In a [sandbox](sandbox.md), connecting one or registering an OAuth app answers `403` [`sandbox_unavailable`](https://docs.aiinbx.com/reference/errors.md#sandbox_unavailable); build against a domain there, and connect mailboxes once the workspace has [gone live](going-live.md).
 
+## Mailbox permissions
+
+In **Mailboxes → Apps → Credentials → Mailbox permissions**, choose the default permissions for new connections. The same policy limits individual accounts. Existing apps and shared clients keep their registered defaults.
+
+| Provider | Required for sync | To enable sending |
+| --- | --- | --- |
+| Gmail | `openid`, `email` or `profile` (or both), and `gmail.readonly` | Add `gmail.send`. Existing `gmail.compose` grants also allow direct sending. |
+| Outlook | `openid`, `offline_access`, `User.Read`, `Mail.Read` | Replace `Mail.Read` with `Mail.ReadWrite` and `Mail.Send`. AI Inbx uses a draft to get the message ID before sending. |
+
+Gmail sends directly, including on existing connections. New Google apps request `gmail.send` by default. Outlook apps default to draft-based sending. Both include `email` and `profile` by default. AI Inbx keeps its own editable drafts and schedules. The permissions above apply when a message is sent, including replies and scheduled messages.
+
+To keep sending and stop requesting draft access, enable `gmail.send` in Google Cloud, select it in AI Inbx and clear `gmail.compose`. You can also update the app through the API.
+
+```ts
+await aiinbx.oauthApps.update(app.id, {
+  scopes: ["openid", "email", "gmail.readonly", "gmail.send"],
+})
+```
+For a single read-only connection, pass a smaller set when you create the URL.
+
+```ts
+const { url } = await aiinbx.mailboxes.connect({
+  provider: "google",
+  app_id: app.id,
+  return_to: "https://app.example.com/settings/mailboxes",
+  scopes: ["openid", "email", "gmail.readonly"],
+})
+```
+For Outlook, a connection can request `Mail.Read` even if the app enables `Mail.ReadWrite`. Register the delegated permissions you intend to use in Microsoft Entra.
+
+```ts
+const { url } = await aiinbx.mailboxes.connect({
+  provider: "microsoft",
+  mailbox_id: mailbox.id,
+  return_to: "https://app.example.com/settings/mailboxes",
+  scopes: ["openid", "offline_access", "User.Read", "Mail.Read"],
+})
+```
+- Each `scopes` list replaces the defaults for this connection. Use short names. Only supported mailbox permissions are accepted.
+- To change one account, choose **Change permissions** on the mailbox or supply `mailbox_id` on an API connection with the matching provider and space. The account’s existing app is inferred. If you also pass `app_id`, it must match. Sign in as that account. Omitting `scopes` on a targeted reconnect preserves existing limits within the app’s current permissions.
+- Hosted links accept comma-separated names, for example `?scopes=openid,email,gmail.readonly`. Anyone can edit a public link. Issue a single-use URL through the API to fix the permissions for the sign-in. A public reconnect that would expand an account’s permissions is refused.
+- Compare `requested_scopes` and `granted_scopes` on the mailbox. Use `can_send` to decide whether to offer sending. A provider may grant fewer permissions or retain access from earlier consent.
+- Removing sending at the app level immediately blocks new and queued sends, including aliases. It does not revoke tokens at the provider. To remove an earlier Google grant, review [Google’s revocation behavior](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke) before revoking and reconnecting. This can affect other connections in the same Google project.
+
 ## Connecting a mailbox
 
 Three ways in, ordered by how much of the flow you own. They all end the same way: the person approves at Google or Microsoft, the mailbox lands in your workspace, and [`mailbox.connected`](https://docs.aiinbx.com/webhooks/events/mailbox-connected.md) fires.
@@ -130,7 +174,9 @@ const { url } = await aiinbx.mailboxes.connect({
 | `return_to` | `string` | - | Where the customer lands after approving or declining. Any URL — the call is authenticated, so it isn't held to the app's return_urls. |
 | `ref?` | `string` | - | Your own identifier for the person, up to 200 characters. Kept on the mailbox and carried on every mailbox.* event, so you know which user it is about. |
 | `metadata?` | `Record<string, string>` | - | Anything else you want kept with the mailbox — see below. Up to 50 keys; a key is 1–40 characters, a value up to 500. |
-| `app_id` | `string` | - | The OAuth app to connect through, registered for the same provider — see below. Without one the call fails with shared_apps_disabled. |
+| `scopes?` | `string[]` | - | Permissions to request for this account, limited by the app. |
+| `mailbox_id?` | `string` | - | Bind a reconnect to this account in the same app and space. |
+| `app_id?` | `string` | - | The OAuth app registered for this provider. Required for new connections unless shared apps are enabled. A targeted reconnect uses the existing app. |
 | `space_id?` | `string` | - | The space the mailbox lands in, and with it everything synced from it. Omit for the workspace itself. |
 | `region?` | `"eu-central-1" \| "us-east-1"` | - | Where this mailbox's mail is processed and stored. Defaults to eu-central-1. |
 | `backfill_days?` | `number` | - | How much history to import on first sync, 0–90 days. Defaults to 7, the same as the hosted page and a connect link. |
@@ -238,6 +284,7 @@ console.log(app.push_endpoint) // Google only — the Pub/Sub push endpoint
 | `client_id` | `string` | - | From the provider's console. |
 | `client_secret` | `string` | - | Stored encrypted; never returned. |
 | `tenant?` | `string` | - | Microsoft only — restrict to a single Entra tenant. |
+| `scopes?` | `string[]` | - | Default permissions and the limit for individual connections. |
 | `pubsub_topic?` | `string` | - | Google only — your own Pub/Sub topic for push notifications. |
 | `accent?` | `string` | - | Accent color for the hosted connect page. |
 | `tagline?` | `string` | - | One line shown under the app name. |
@@ -262,7 +309,7 @@ console.log(app.push_endpoint) // Google only — the Pub/Sub push endpoint
     Share the hosted `connect_url`, put a [connect link](#connect-link) on your
     site, or pass `app_id` to `mailboxes.connect`.
 
-`slug` is claimed globally; a taken one fails with `409` [`slug_taken`](https://docs.aiinbx.com/reference/errors.md#slug_taken). `mailboxes.connect` without an `app_id` fails with [`shared_apps_disabled`](https://docs.aiinbx.com/reference/errors.md#shared_apps_disabled).
+`slug` is claimed globally; a taken one fails with `409` [`slug_taken`](https://docs.aiinbx.com/reference/errors.md#slug_taken). For a new connection without access to shared apps, omitting `app_id` returns [`shared_apps_disabled`](https://docs.aiinbx.com/reference/errors.md#shared_apps_disabled).
 
 Secrets can be rotated with `oauthApps.update`; the old value is replaced immediately, so update the provider first.
 

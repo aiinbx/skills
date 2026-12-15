@@ -268,6 +268,10 @@ Grouped by what actually went wrong.
 
 `409`: the mailbox isn't `active`. Check its `state`: `needs_reauth` means the customer has to reconnect, `disconnected` means it's gone. See [Mailboxes](../guides/mailboxes.md#mailbox-state).
 
+#### mailbox_read_only
+
+`409` means this connection cannot send. Check `can_send`, `requested_scopes`, and `granted_scopes`. Enable sending on the app or reconnect the account with sending access as needed. See [mailbox permissions](../guides/mailboxes.md#mailbox-permissions).
+
 #### mailbox_busy
 
 `409`: another request is changing the mailbox right now, such as a disconnect or a reconnect. Nothing changed; try again once it has finished.
