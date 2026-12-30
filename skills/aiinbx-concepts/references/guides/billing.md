@@ -66,6 +66,18 @@ These are limits on how many you hold at once, not monthly counts. Removing one 
 
 Included emails and pages reset at the start of each billing month — the monthly anniversary of the day the plan started, not the first of the calendar month. Spending caps apply to the same period.
 
+## When a payment fails
+
+When a renewal charge fails, the workspace keeps working for a grace period while the invoice stays open.
+
+| When                                         | What happens                                                                                                                                                                                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The charge fails                             | Owners and admins are emailed at once, and the console shows the unpaid invoice on every page. The card is retried automatically. Everything the plan includes keeps working, and [extra usage](#extra-usage) is paused until the invoice is paid. |
+| 3 days before sending stops                  | A last warning is emailed to owners and admins.                                                                                                                                                                                                    |
+| 14 days unpaid (7 days on the first renewal) | Sending stops, and metered requests answer `402` [`plan_required`](https://docs.aiinbx.com/reference/errors.md#plan_required). Receiving, webhooks, and reading continue, and mail accepted earlier still goes out.                                                          |
+| The open invoice is paid                     | Sending and metered requests turn back on by themselves within minutes.                                                                                                                                                                            |
+| 2 days before the next renewal               | If the invoice is still unpaid, the plan ends and no further month is charged.                                                                                                                                                                     |
+
 ## At a limit
 
 Receiving is never blocked. What stops depends on which allowance ran out:
@@ -78,10 +90,10 @@ Receiving is never blocked. What stops depends on which allowance ran out:
 
 A refused request answers `402` with `application/problem+json`. Two codes cover every case:
 
-| Code                                                       | Meaning                                                                                                                           |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [`plan_required`](https://docs.aiinbx.com/reference/errors.md#plan_required)         | The workspace is live and has no plan, or going live was asked without one. Every metered request is refused until one is chosen. |
-| [`allowance_reached`](https://docs.aiinbx.com/reference/errors.md#allowance_reached) | The plan's allowance for that feature is used up, and extra usage is off or its cap is reached. `detail` says which.              |
+| Code                                                       | Meaning                                                                                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`plan_required`](https://docs.aiinbx.com/reference/errors.md#plan_required)         | The workspace is live and has no plan, going live was asked without one, or it is stopped for an unpaid invoice. Every metered request is refused until that is settled. |
+| [`allowance_reached`](https://docs.aiinbx.com/reference/errors.md#allowance_reached) | The plan's allowance for that feature is used up, and extra usage is off, paused for an unpaid invoice, or at its cap. `detail` says which.                              |
 
 ```json
 {

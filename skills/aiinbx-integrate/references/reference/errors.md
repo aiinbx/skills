@@ -112,7 +112,7 @@ Grouped by what actually went wrong.
 
 #### plan_required
 
-`402`: a live workspace has no plan, or [going live](https://docs.aiinbx.com/guides/going-live.md) was asked of a claimed sandbox without one. A [sandbox](../guides/sandbox.md) needs no plan for anything else. A live workspace without a plan can't send or create anything: domains, mailboxes, pacing rules, API keys, spaces, webhook endpoints, OAuth apps. Receiving is not affected. Choose a plan in the console's billing settings. Retrying won't help until then.
+`402`: a live workspace has no plan, or [going live](https://docs.aiinbx.com/guides/going-live.md) was asked of a claimed sandbox without one. A [sandbox](../guides/sandbox.md) needs no plan for anything else. A live workspace without a plan can't send or create anything: domains, mailboxes, pacing rules, API keys, spaces, webhook endpoints, OAuth apps. Receiving is not affected. Choose a plan in the console's billing settings. This code is also used while a live workspace is stopped for an [unpaid invoice](https://docs.aiinbx.com/guides/billing.md#when-a-payment-fails), and `detail` says so. Retrying won't help until then.
 
 #### allowance_reached
 
