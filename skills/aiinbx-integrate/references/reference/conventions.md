@@ -31,6 +31,7 @@ eml_9f2c4a1b8e7d6c5b4a3f2e1d0c9b8a76
 | `atp_`  | Delivery attempt |
 | `sup_`  | Suppression      |
 | `pace_` | Pacing rule      |
+| `case_` | Support case     |
 
 The prefix is part of the ID, not decoration — pass `eml_9f2c…` verbatim, never the bare hex. An ID of the wrong type never silently matches another resource: in the path it is a `404` [`not_found`](errors.md#not_found), in a body or query a `400`.
 

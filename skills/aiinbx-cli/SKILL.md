@@ -201,6 +201,16 @@ aiinbx doctor yourdomain.com --json   # each DNS record + live zone findings, wi
 
 `status` is `ok`, `warn`, `fail` or `info`. The command exits 1 if any check fails. Give the user each failed check's `fix`, word for word. It is the exact record to publish or the command to run.
 
+### Ask support
+
+```bash
+aiinbx support create --type problem --subject "Domain stays pending" --text-file report.md --attach error.log
+aiinbx support retrieve <case-id>        # status: open | answered, and every message
+aiinbx support reply <case-id> --text "..."
+```
+
+When the docs, `doctor` and the error's `detail` don't settle it, open a case with a `--type` (question, problem, billing, account): what you tried, the ids and, for a failed command, its whole error with the `request_id`. No API keys or passwords. Answers usually come within the hour, sometimes a day later, and are also emailed, to the person signed in or, with an API key, to the workspace's owners and admins: tell the user, go on, and retrieve the case later. Don't poll it. 10 messages a day per person, and for a workspace's API keys together, then `429 support_limit_reached`.
+
 ## Common mistakes
 
 | Mistake                                                  | Fix                                                             |

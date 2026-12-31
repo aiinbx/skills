@@ -65,21 +65,21 @@ except APIStatusError as error:
 ```
 ## Retry or not
 
-| Status | Meaning                                                        | Retry?                                                                                                                                                |
-| ------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | Malformed request                                              | No, fix the request                                                                                                                                   |
-| `401`  | Missing or invalid key                                         | No                                                                                                                                                    |
-| `402`  | The plan doesn't cover it                                      | No, read `code` first                                                                                                                                 |
-| `403`  | Key lacks the scope, or the workspace's state doesn't allow it | No, read `code` first                                                                                                                                 |
-| `404`  | No such resource                                               | No                                                                                                                                                    |
-| `409`  | Conflicts with current state                                   | No, read `code` first                                                                                                                                 |
-| `413`  | Payload too large                                              | No                                                                                                                                                    |
-| `415`  | Body isn't JSON                                                | No                                                                                                                                                    |
-| `422`  | Failed validation, or names something unusable                 | No, read `code`; `invalid_request` lists `issues`                                                                                                     |
-| `429`  | Budget spent or provider throttling                            | Yes, after `Retry-After`; [`sandbox_limit_reached`](#sandbox_limit_reached) and [`daily_limit_reached`](#daily_limit_reached) not before the next day |
-| `500`  | Something broke on our side                                    | Yes, with backoff                                                                                                                                     |
-| `502`  | Upstream mail provider failed                                  | Yes, with backoff                                                                                                                                     |
-| `503`  | Temporarily unavailable                                        | Yes, with backoff                                                                                                                                     |
+| Status | Meaning                                                        | Retry?                                                                                                                                                                                                   |
+| ------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | Malformed request                                              | No, fix the request                                                                                                                                                                                      |
+| `401`  | Missing or invalid key                                         | No                                                                                                                                                                                                       |
+| `402`  | The plan doesn't cover it                                      | No, read `code` first                                                                                                                                                                                    |
+| `403`  | Key lacks the scope, or the workspace's state doesn't allow it | No, read `code` first                                                                                                                                                                                    |
+| `404`  | No such resource                                               | No                                                                                                                                                                                                       |
+| `409`  | Conflicts with current state                                   | No, read `code` first                                                                                                                                                                                    |
+| `413`  | Payload too large                                              | No                                                                                                                                                                                                       |
+| `415`  | Body isn't JSON                                                | No                                                                                                                                                                                                       |
+| `422`  | Failed validation, or names something unusable                 | No, read `code`; `invalid_request` lists `issues`                                                                                                                                                        |
+| `429`  | Budget spent or provider throttling                            | Yes, after `Retry-After`; [`sandbox_limit_reached`](#sandbox_limit_reached), [`daily_limit_reached`](#daily_limit_reached) and [`support_limit_reached`](#support_limit_reached) not before the next day |
+| `500`  | Something broke on our side                                    | Yes, with backoff                                                                                                                                                                                        |
+| `502`  | Upstream mail provider failed                                  | Yes, with backoff                                                                                                                                                                                        |
+| `503`  | Temporarily unavailable                                        | Yes, with backoff                                                                                                                                                                                        |
 
 Both SDKs already retry a `429` that carries a `Retry-After` of a minute or less twice (a longer wait, such as sandbox creation's hour, is yours to schedule), and network failures, `408` and `5xx` twice when the retry cannot act twice (a `GET`, `PUT` or `DELETE`, or a send, reply or forward with an idempotency key), with bounded exponential backoff, honoring `Retry-After`. They never retry a `409` or other `4xx`. Tune with `maxRetries` / `max_retries`.
 
@@ -124,15 +124,15 @@ Every workspace sends through the same accounts, so AI Inbx watches what each on
 
 #### sending_paused
 
-`403`: sending from this space, or from the workspace outside any space, is paused. It is paused when too many recipients' addresses do not exist (3% hard bounces, or 10% while fewer than 200 recipients have been mailed), when too many recipients mark the mail as spam (0.3%), when receiving servers refuse it because a blocklist names the sending domain, or when a message reads as phishing. Mail that comes due while sending is paused is marked failed instead of going out, and so is mail accepted before a pause for bounces, complaints or a blocklist, even once that pause is lifted. Receiving, the rest of the API and connected Gmail or Outlook mailboxes keep working. Retrying won't help: once the cause is fixed, an owner or admin resumes sending in the console. A second pause within 30 days, and any pause for phishing, is lifted by AI Inbx support (support@aiinbx.com).
+`403`: sending from this space, or from the workspace outside any space, is paused. It is paused when too many recipients' addresses do not exist (3% hard bounces, or 10% while fewer than 200 recipients have been mailed), when too many recipients mark the mail as spam (0.3%), when receiving servers refuse it because a blocklist names the sending domain, or when a message reads as phishing. Mail that comes due while sending is paused is marked failed instead of going out, and so is mail accepted before a pause for bounces, complaints or a blocklist, even once that pause is lifted. Receiving, the rest of the API and connected Gmail or Outlook mailboxes keep working. Retrying won't help: once the cause is fixed, an owner or admin resumes sending in the console. A second pause within 30 days, and any pause for phishing, is lifted by AI Inbx support: [open a case](https://docs.aiinbx.com/guides/support.md).
 
 #### daily_limit_reached
 
-`429`: the workspace has sent to as many recipients today as a new sender may. A live workspace starts at 1,000 recipients a day. The limit doubles after each day that used at least half of it without bounces or complaints past the warning line, and falls away after 32,000. The count resets at 00:00 UTC, and a scheduled send counts against the day it is scheduled for. There is no `Retry-After`: send the rest tomorrow, or write to support@aiinbx.com to have the limit lifted.
+`429`: the workspace has sent to as many recipients today as a new sender may. A live workspace starts at 1,000 recipients a day. The limit doubles after each day that used at least half of it without bounces or complaints past the warning line, and falls away after 32,000. The count resets at 00:00 UTC, and a scheduled send counts against the day it is scheduled for. There is no `Retry-After`: send the rest tomorrow, or [open a support case](https://docs.aiinbx.com/guides/support.md) to have the limit lifted.
 
 #### content_refused
 
-`422`: the message reads as phishing (it speaks as a brand or service that is not the sender's own, to get a password, a payment or a sign-in), so it was not sent and sending from its space or workspace is paused for review. If it is a mistake, write to support@aiinbx.com.
+`422`: the message reads as phishing (it speaks as a brand or service that is not the sender's own, to get a password, a payment or a sign-in), so it was not sent and sending from its space or workspace is paused for review. If it is a mistake, [open a support case](https://docs.aiinbx.com/guides/support.md).
 
 ### Request format
 
@@ -391,6 +391,10 @@ Every workspace sends through the same accounts, so AI Inbx watches what each on
 #### sandbox_limit_reached
 
 `429`: what is left of the sandbox's emails for the day (UTC) does not cover this request: 2,000 a day, or 500 while nobody has claimed it. Or the sandboxes nobody has claimed have used the 1,000,000 emails a day they share. `detail` says which. Each send counts once, whatever its recipients, and so does each copy filed at an address of the workspace, whether a send's own, the simulator's answer, or written in through `POST /sandbox/emails` or `POST /sandbox/emails/{email_id}/reply`, and each `POST /webhook-endpoints/{endpoint_id}/test`. There is no `Retry-After`: a smaller request may still fit, and the count starts again at midnight UTC. [Claiming](https://docs.aiinbx.com/guides/going-live.md#claim-a-sandbox) the sandbox raises its emails to 2,000 a day and takes it out of the shared count, and [going live](https://docs.aiinbx.com/guides/going-live.md) lifts the limit. See [Limits](../guides/sandbox.md#limits).
+
+#### support_limit_reached
+
+`429`: this person, or the workspace's API keys together, wrote 10 messages to [support](https://docs.aiinbx.com/guides/support.md) today (UTC), or the sandboxes nobody has claimed have used the messages they share; `detail` says which. There is no `Retry-After`: write again tomorrow, reply to one of support's emails, or [claim](https://docs.aiinbx.com/guides/going-live.md#claim-a-sandbox) the sandbox.
 
 #### recipient_unknown
 

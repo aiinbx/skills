@@ -68,9 +68,11 @@ Concretely:
 | --------------------------------------------------------------------------------------------------------- | :----: | :-------: | :----: |
 | List and retrieve emails, threads, attachments                                                            |   ✓    |     ✓     |   ✓    |
 | Read domains, mailboxes, webhook endpoints and deliveries, suppressions, pacing                           |   ✓    |     ✓     |   ✓    |
+| Read [support cases](https://docs.aiinbx.com/guides/support.md)                                                                     |   ✓    |     ✓     |   ✓    |
 | [Send an email](https://docs.aiinbx.com/guides/sending.md), [reply on a thread](guides/threads.md#replying)                           |        |     ✓     |   ✓    |
 | [Reschedule](https://docs.aiinbx.com/guides/scheduling.md#rescheduling) or [cancel](https://docs.aiinbx.com/guides/scheduling.md#canceling) a scheduled email |        |     ✓     |   ✓    |
 | [Edit, send or discard a draft](https://docs.aiinbx.com/guides/drafts.md#editing-and-sending-from-code)                             |        |     ✓     |   ✓    |
+| Open a [support case](https://docs.aiinbx.com/guides/support.md) and reply in one                                                   |        |     ✓     |   ✓    |
 | Create, update, delete domains, mailboxes, OAuth apps, webhook endpoints                                  |        |           |   ✓    |
 | Manage [suppressions](guides/suppressions.md) and [pacing rules](guides/pacing.md)                            |        |           |   ✓    |
 | Create and delete API keys                                                                                |        |           |   ✓    |
