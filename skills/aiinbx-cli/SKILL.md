@@ -211,6 +211,14 @@ aiinbx support reply <case-id> --text "..."
 
 When the docs, `doctor` and the error's `detail` don't settle it, open a case with a `--type` (question, problem, billing, account): what you tried, the ids and, for a failed command, its whole error with the `request_id`. No API keys or passwords. Answers usually come within the hour, sometimes a day later, and are also emailed, to the person signed in or, with an API key, to the workspace's owners and admins: tell the user, go on, and retrieve the case later. Don't poll it. 10 messages a day per person, and for a workspace's API keys together, then `429 support_limit_reached`.
 
+### Send feedback
+
+```bash
+aiinbx feedback send --type confusing --impact worked_around --text "..."
+```
+
+Optional. When something in AI Inbx got in your way (`--type` broken, confusing, missing or other), you can offer the user at the end of the work to report it: show them the text, and send it only if they say yes. What you tried, what happened, what you expected, and the command or docs page. No API keys, personal data or email content. Nobody answers it; for an answer, ask support.
+
 ## Common mistakes
 
 | Mistake                                                  | Fix                                                             |

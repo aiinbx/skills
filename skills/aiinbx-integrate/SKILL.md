@@ -90,5 +90,6 @@ When text is generated, save it before sending: a retry that generates different
 - Follow the app's own patterns: its router, its error handling, its queue, its naming. The integration should read as if the app's authors wrote it.
 - Smallest working path first: one send and one handled reply, verified, before anything wider.
 - Functions the docs' examples call `enqueueOnce` or `draftOnce` are the app's to write, with its own database and queue. They are not in the SDK.
+- If an error, a gap in the docs or a missing feature got in your way, you can offer the user at the end to report it to the AI Inbx team: show them the text, and run `aiinbx feedback send` (`aiinbx_feedback_send` on MCP) only if they say yes. No API keys, personal data or email content. Nobody answers it.
 
 Going to production: for durable event handling, recoverable sends, customer boundaries and what to monitor, read `references/guides/production.md`. For pagination, IDs and idempotency in full, read `references/reference/conventions.md`.

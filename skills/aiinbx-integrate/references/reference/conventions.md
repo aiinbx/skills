@@ -32,6 +32,7 @@ eml_9f2c4a1b8e7d6c5b4a3f2e1d0c9b8a76
 | `sup_`  | Suppression      |
 | `pace_` | Pacing rule      |
 | `case_` | Support case     |
+| `fb_`   | Feedback         |
 
 The prefix is part of the ID, not decoration — pass `eml_9f2c…` verbatim, never the bare hex. An ID of the wrong type never silently matches another resource: in the path it is a `404` [`not_found`](errors.md#not_found), in a body or query a `400`.
 
@@ -284,30 +285,30 @@ Every failure is `application/problem+json` ([RFC 9457](https://www.rfc-editor.o
 
 Worth knowing before you hit them:
 
-|                                                      | Limit                 |
-| ---------------------------------------------------- | --------------------- |
-| Recipients per field (`to`, `cc`, `bcc`, `reply_to`) | 100                   |
-| Attachments per message                              | 20, 3 MB in total     |
+|                                                      | Limit                     |
+| ---------------------------------------------------- | ------------------------- |
+| Recipients per field (`to`, `cc`, `bcc`, `reply_to`) | 100                       |
+| Attachments per message                              | 20, 3 MB in total         |
 | `html` or `text` body                                | 2,000,000 characters each |
-| Subject                                              | 998 characters        |
-| Header name / value                                  | 200 / 8000 characters |
-| `scheduled_at` horizon                               | 30 days               |
-| Page size                                            | 100                   |
-| Addresses per suppression call                       | 1000                  |
-| Email IDs per pacing release                         | 500                   |
-| Delivery IDs per webhook retry                       | 100                   |
-| Webhook routing rules per endpoint                   | 100                   |
-| Webhook handler response time                        | 10 seconds            |
+| Subject                                              | 998 characters            |
+| Header name / value                                  | 200 / 8000 characters     |
+| `scheduled_at` horizon                               | 30 days                   |
+| Page size                                            | 100                       |
+| Addresses per suppression call                       | 1000                      |
+| Email IDs per pacing release                         | 500                       |
+| Delivery IDs per webhook retry                       | 100                       |
+| Webhook routing rules per endpoint                   | 100                       |
+| Webhook handler response time                        | 10 seconds                |
 
 ## Request budgets
 
 Every workspace has a request budget, and every request is admitted against it before it runs. A budget is counted in **cost units** rather than requests, because a search over a workspace's mail costs a few hundred times what a read by id does:
 
-| Class       | Units | Operations                                                                                                                |
-| ----------- | ----- | ------------------------------------------------------------------------------------------------------------------------- |
-| `read`      | 1     | Reads by id, lists without a search term, small writes                                                                    |
-| `send`      | 2     | Sending, replying, forwarding                                                                                             |
-| `query`     | 5     | Lists with `query`, suppression batches, pacing queue reads and releases, delivery retries                                |
+| Class       | Units | Operations                                                                                                                            |
+| ----------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `read`      | 1     | Reads by id, lists without a search term, small writes                                                                                |
+| `send`      | 2     | Sending, replying, forwarding                                                                                                         |
+| `query`     | 5     | Lists with `query`, suppression batches, pacing queue reads and releases, delivery retries                                            |
 | `provision` | 10    | Creating, verifying and diagnosing domains, mailbox syncs, webhook tests — anything that talks to DNS, a mail provider or your server |
 
 The default budget refills at 50 units per second and holds 10 seconds of that — 500 units — for a burst. At most 32 units may be in flight at once. A request that names a space (`?space=`, `/spaces/{id}`) is held to half the workspace's budget besides, so one busy customer leaves the rest of the platform its share. Larger budgets are agreed per workspace; ask.
